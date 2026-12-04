@@ -12,6 +12,7 @@ from namex_solr_api.exceptions import exception_response
 from namex_solr_api.models import SearchHistory, User
 from namex_solr_api.services import jwt, solr
 from namex_solr_api.services.base_solr.utils import QueryParams
+from namex_solr_api.services.base_solr.utils.query_builder import SYNONYM_SKIP_WORDS
 from namex_solr_api.services.namex_solr.doc_models import NameField, PCField
 from namex_solr_api.services.namex_solr.utils import (
     analyze_stemmed_agro_stem_map,
@@ -238,6 +239,8 @@ def possible_conflict_names():  # noqa: PLR0912, PLR0915
             if exact_highlights_full_terms := highlight_raw.get(NameField.NAME_Q_SINGLE.value, []):
                 exact_highlights_full_terms = split_highlights(exact_highlights_full_terms)
                 for term in params.query["value"].split(" "):
+                    if term.lower() in SYNONYM_SKIP_WORDS:
+                        continue
                     if any(x for x in exact_highlights_full_terms if term.upper() in x):
                         exact_highlights.append(term.upper())
             exact_highlights = apply_initials_group_exact_highlights(
@@ -246,10 +249,10 @@ def possible_conflict_names():  # noqa: PLR0912, PLR0915
                 result.get("name") or "",
             )
             if stem_highlights := highlight_raw.get(NameField.NAME_Q_STEM_HIGHLIGHT.value, []):
-                stem_highlights = [x for x in split_highlights(stem_highlights) if x not in (exact_highlights)]
+                stem_highlights = [x for x in split_highlights(stem_highlights) if x not in (exact_highlights) and x.lower() not in SYNONYM_SKIP_WORDS]
             if phonetic_highlights := highlight_raw.get(NameField.NAME_Q_PHON_EN.value, []):
                 other_highlights = exact_highlights + stem_highlights
-                phonetic_highlights = [x.upper() for x in split_highlights(phonetic_highlights) if x.upper() not in other_highlights and x.strip()]
+                phonetic_highlights = [x.upper() for x in split_highlights(phonetic_highlights) if x.upper() not in other_highlights and x.strip() and x.lower() not in SYNONYM_SKIP_WORDS]
             other_highlights = exact_highlights + stem_highlights + phonetic_highlights
             synonym_candidates = candidate_synonym_highlight_tokens(
                 highlight_raw.get(NameField.NAME_Q_SYN.value, []) or [],
