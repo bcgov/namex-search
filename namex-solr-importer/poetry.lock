@@ -1815,15 +1815,14 @@ flask-jwt-oidc = ">=0.8.0,<0.9.0"
 flask-migrate = ">=4.1.0,<5.0.0"
 gunicorn = ">=23.0.0,<24.0.0"
 pg8000 = ">=1.31.2,<2.0.0"
-psycopg2-binary = ">=2.9.10,<3.0.0"
 python-dotenv = ">=1.1.0,<2.0.0"
 structured-logging = {git = "https://github.com/bcgov/sbc-connect-common.git", rev = "main", subdirectory = "python/structured-logging"}
 
 [package.source]
 type = "git"
 url = "https://github.com/bcgov/namex-search.git"
-reference = "feature-test-tcp-cloud-sql"
-resolved_reference = "146c9a86a1a6676fa0db78542b8df58c275694ee"
+reference = "main"
+resolved_reference = "0cefd3f6c2d0f748ac3f1e33cb5cd9afaaa73348"
 subdirectory = "namex-solr-api"
 
 [[package]]
@@ -2910,4 +2909,4 @@ tomli = "*"
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.13,<3.14"
-content-hash = "9394811f18da2f73a85b08b17fd254b42f7a12661979dbfea8078b22f64cfb28"
+content-hash = "be623c4c59ccb0ffd218cf321bb399d27871cc11f477fcc0fd370080d703d387"
