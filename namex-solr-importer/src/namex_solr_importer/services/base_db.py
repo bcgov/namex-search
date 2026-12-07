@@ -33,47 +33,79 @@
 # POSSIBILITY OF SUCH DAMAGE.
 """Base db connection class."""
 
-import os
 from dataclasses import dataclass
 
+import google.auth
+from cloud_sql_connector import (
+    DBConfig,
+    TCPDBConfig,
+    setup_pg8000_close_event_listener,
+    setup_search_path_event_listener,
+)
 from google.cloud.sql.connector import Connector
 from sqlalchemy import create_engine, text
+from sqlalchemy.engine import URL
 from sqlalchemy.orm import scoped_session, sessionmaker
 
 
 @dataclass
-class DBConfig:
-    """Database configuration settings for IAM authentication."""
+class PasswordDBConfig:
+    """Direct PostgreSQL connection configuration."""
 
     database: str
-    user: str  # IAM user email format: "user@project.iam"
-    enable_iam_auth: bool = True
-    credentials_path: str | None = None
-    instance_connection_name: str | None = None  # Format: "project:region:instance"
-    # NOTE: below is only used when not connecting via instance_connection_name
-    host: str | None = None
-    password: str | None = None
-    port: str | None = None
+    user: str
+    password: str
+    host: str
+    port: int
 
 
 class BaseDB:
-    """Database connection using IAM authentication."""
+    """Database connection wrapper supporting both Cloud SQL Connector and TCP modes."""
 
-    def __init__(self, db_config: DBConfig, test_connection=True):
-        """Initialize the db connection."""
-        if not db_config.instance_connection_name:
-            connect_string = f"postgresql://{db_config.user}:{db_config.password}@{db_config.host}:{db_config.port}/{db_config.database}"
-            self.engine = create_engine(connect_string)
+    def __init__(
+        self,
+        db_config: DBConfig | TCPDBConfig | PasswordDBConfig,
+        test_connection=True,
+        credentials_path: str | None = None,
+    ):
+        """Initialize the db connection.
+
+        Args:
+            db_config: Database configuration (DBConfig for Cloud SQL Connector or TCPDBConfig for TCP)
+            test_connection: Whether to test the connection after initialization
+            credentials_path: Credentials file for Cloud SQL Connector mode
+        """
+        self.connector = None
+        if isinstance(db_config, PasswordDBConfig):
+            self.engine = create_engine(
+                URL.create(
+                    "postgresql+pg8000",
+                    username=db_config.user,
+                    password=db_config.password,
+                    host=db_config.host,
+                    port=db_config.port,
+                    database=db_config.database,
+                )
+            )
+        elif isinstance(db_config, TCPDBConfig):
+            self.engine = create_engine(
+                "postgresql+pg8000://", **db_config.get_engine_options()
+            )
         else:
-            # NOTE: GOOGLE_APPLICATION_CREDENTIALS is used during the connector init
-            # - this can be changed safely afterwards for other db connections using this base class
-            # - alternatively, this could be altered to get the google credentials ourselves via the path instead
-            #   and pass those into the connector init. This is relying on the default which relies on this env var during init
-            os.environ["GOOGLE_APPLICATION_CREDENTIALS"] = db_config.credentials_path
-            self.connector = Connector()
+            credentials = None
+            if credentials_path:
+                credentials, _ = google.auth.load_credentials_from_file(credentials_path)
+            self.connector = Connector(credentials=credentials)
             self.engine = create_engine(
                 "postgresql+pg8000://",
-                creator=lambda: self._get_iam_connection(db_config),
+                creator=lambda: self.connector.connect(
+                    db_config.instance_name,
+                    db_config.driver,
+                    ip_type=db_config.ip_type,
+                    db=db_config.database,
+                    user=db_config.user,
+                    enable_iam_auth=db_config.enable_iam_auth,
+                ),
                 pool_size=5,
                 max_overflow=2,
                 pool_timeout=10,
@@ -81,29 +113,26 @@ class BaseDB:
                 connect_args={"use_native_uuid": False},
             )
 
-        if test_connection:
-            self._test_connection()
+        setup_pg8000_close_event_listener(self.engine)
+        if hasattr(db_config, "schema"):
+            setup_search_path_event_listener(self.engine, db_config.schema)
 
-    def _get_iam_connection(self, db_config: DBConfig):
-        """Establish connection using IAM authentication."""
-        return self.connector.connect(
-            db_config.instance_connection_name,
-            "pg8000",
-            ip_type="public",
-            db=db_config.database,
-            user=db_config.user,
-            enable_iam_auth=db_config.enable_iam_auth,
-        )
+        if test_connection:
+            try:
+                self._test_connection()
+            except Exception:
+                self.teardown()
+                raise
 
     def _test_connection(self):
-        """Test the database connection using proper SQLAlchemy text() construct."""
+        """Test the database connection."""
         with self.engine.connect() as conn:
-            # Wrap the SQL string in text() for proper execution
             result = conn.execute(text("SELECT version()")).fetchone()
             print(f"Connection successful. Database version: {result[0]}")  # noqa: T201
 
     def teardown(self):
         """Clean up resources."""
+        self.engine.dispose()
         if self.connector:
             self.connector.close()
 
