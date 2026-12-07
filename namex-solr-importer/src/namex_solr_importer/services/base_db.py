@@ -79,7 +79,7 @@ class BaseDB:
         if isinstance(db_config, PasswordDBConfig):
             self.engine = create_engine(
                 URL.create(
-                    "postgresql",
+                    "postgresql+pg8000",
                     username=db_config.user,
                     password=db_config.password,
                     host=db_config.host,
