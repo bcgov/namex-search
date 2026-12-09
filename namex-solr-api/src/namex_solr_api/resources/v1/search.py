@@ -318,7 +318,12 @@ def possible_conflict_names():  # noqa: PLR0912, PLR0915
         if distinctive:
             built_docs = docs
             docs, other_docs = select_identity_descriptive_docs(
-                docs, distinctive, descriptive, families_by_term, None, query_stems_by_term, doc_token_stems
+                docs,
+                distinctive,
+                descriptive,
+                family_by_term=families_by_term,
+                query_stems_by_term=query_stems_by_term,
+                name_token_stems=doc_token_stems,
             )
             if start == 0 and (pattern_terms := pattern_search_terms(distinctive, descriptive)):
                 docs = promote_adjacent_patterns(docs, built_docs, pattern_terms, query_stems_by_term, doc_token_stems)

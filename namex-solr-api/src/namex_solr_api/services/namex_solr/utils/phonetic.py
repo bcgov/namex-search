@@ -114,7 +114,7 @@ _METAPHONE_CODE_LEN = 8
 
 
 def primary_metaphone(word: str) -> str:  # noqa: PLR0912, PLR0915
-    """Primary Double Metaphone code. Alternate codes are not produced."""
+    """Simplified primary Double Metaphone code for comparing words in Python; not always the same as Solr's."""
     raw = "".join(char for char in (word or "").upper() if "A" <= char <= "Z")
     if not raw:
         return ""

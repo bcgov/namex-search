@@ -676,6 +676,7 @@ def classify_conflict_bucket(  # noqa: PLR0913
     return BUCKET_PHONETIC if saw_phonetic else BUCKET_SYNONYM
 
 
+# Ranking scores, higher first: first word exact/stem over sound-alike; descriptive exact over stem over synonym.
 _FIRST_QUALITY = {_COVER_EXACT: 2, _COVER_STEM: 2, _COVER_PHONETIC: 1, _COVER_FUZZY: 1}
 _DESC_QUALITY = {_COVER_EXACT: 3, _COVER_STEM: 2, _COVER_FAMILY: 1}
 _DESC_DIRECT = frozenset({_COVER_EXACT, _COVER_STEM, _COVER_FAMILY})
@@ -856,6 +857,7 @@ def select_identity_descriptive_docs(  # noqa: PLR0913
             len(group) for group, cover in zip(descriptive_groups, descriptive_covers, strict=True) if cover
         )
         leftover = len(name_tokens) - 1 - later_hits - described_tokens
+        # Highest first: other distinctive words, whole first word, match strength, descriptive words, fewer extras.
         return (
             later_hits,
             _whole_first_word(identity_groups[0], name_tokens),
@@ -975,7 +977,7 @@ def promote_adjacent_patterns(
 
 
 def fit_phonetic_page(docs: list[dict], rows: int) -> list[dict]:
-    """Keep a described sound-alike, and an ordinary one only when a seat remains."""
+    """Put _keep names first, then described sound-alikes, the rest, and plain sound-alikes last."""
     protected = []
     phonetic_desc = []
     displaceable = []

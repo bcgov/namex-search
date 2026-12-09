@@ -103,8 +103,10 @@ def apply_embedded_reserved_retrieve(params: QueryParams, solr: NamexSolr, is_st
     return params
 
 
+# A full distinctive match ranks well above descriptive, sound-alike and word-order matches.
 IDENTITY_DESCRIPTIVE_BOOST = 10_000
 IDENTITY_FULL_BOOST = 1_000_000
+# Word-order matching tries every word order, so it is limited to this many words.
 _MAX_PATTERN_WORDS = 5
 
 
@@ -205,6 +207,7 @@ def build_identity_descriptive_query(
     distinctive: list[str],
     descriptive: list[str],
 ) -> str | None:
+    """Solr clause that ranks names by the Distinctive words (no synonyms) and Descriptive words (with synonyms)."""
     identity_groups = identity_term_groups(distinctive)
     if not identity_groups:
         return None
@@ -214,8 +217,8 @@ def build_identity_descriptive_query(
         lead = "".join(ch for ch in term.upper() if ch.isalnum())
         broad = identity_clauses[0]
         if lead:
-            anchored = f"name:{_widened_prefix(lead)} AND ({broad})"
-            whole = f"name:{lead}\\ *"
+            anchored = f"{NameField.NAME.value}:{_widened_prefix(lead)} AND ({broad})"
+            whole = f"{NameField.NAME.value}:{lead}\\ *"
             pieces = [f"(({whole})^{IDENTITY_FULL_BOOST})", f"({anchored})"]
             if len(lead) >= GLUED_FIRST_MIN_LEN:
                 pieces.append(f"(({NameField.NAME_Q_EXACT.value}:{lead.lower()})^{IDENTITY_FULL_BOOST})")
@@ -241,9 +244,9 @@ def build_identity_descriptive_query(
 
 
 def pattern_search_terms(distinctive: list[str], descriptive: list[str]) -> list[str]:
-    """The distinctive and descriptive words, when there are two or more."""
+    """The distinctive and descriptive words for word-order matching, when there are 2 to _MAX_PATTERN_WORDS."""
     words = [word for word in (*distinctive, *descriptive) if word]
-    if len(words) < 2:  # noqa: PLR2004
+    if not 2 <= len(words) <= _MAX_PATTERN_WORDS:  # noqa: PLR2004
         return []
     return words
 

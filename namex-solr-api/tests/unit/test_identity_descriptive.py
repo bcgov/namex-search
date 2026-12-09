@@ -6,6 +6,7 @@ from namex_solr_api.services.namex_solr.utils import (
     build_identity_descriptive_boosts,
     fit_phonetic_page,
     glued_exact_highlights,
+    pattern_search_terms,
     promote_adjacent_patterns,
     resolve_identity_descriptive,
     select_identity_descriptive_docs,
@@ -103,6 +104,13 @@ def test_rearranged_leading_words_go_first():
     candidates = [*forward, _doc("COAST WEST LTD.")]
     promoted = promote_adjacent_patterns(forward, candidates, ["west", "coast"])
     assert [doc["name"] for doc in promoted] == ["COAST WEST LTD.", "WEST COAST LANDSCAPING LTD."]
+
+
+def test_word_order_is_limited_to_five_words():
+    words = ["pacific", "north", "west", "coast", "green", "builders"]
+    assert pattern_search_terms(words[:4], words[4:5]) == words[:5]
+    assert pattern_search_terms(words[:4], words[4:]) == []
+    assert pattern_search_terms(["west"], []) == []
 
 
 def test_same_name_different_records_are_both_kept():
