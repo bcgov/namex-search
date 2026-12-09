@@ -101,6 +101,13 @@ class TestSearchInitialization:
         assert app is not None
         assert app.config.get('TESTING', False)
 
+    def test_testing_database_uses_pg8000(self, app):
+        """The test application uses the installed PostgreSQL driver."""
+        from namex_solr_api.models import db
+
+        with app.app_context():
+            assert db.engine.driver == 'pg8000'
+
 
 class TestConflictStatesConfiguration:
     """Tests specifically for corporation protection states."""

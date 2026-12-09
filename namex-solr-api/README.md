@@ -8,7 +8,7 @@ Namex Solr API
 
 ## Technology Stack Used
 * Python, Flask
-* Postgres -  SQLAlchemy, psycopg2-binary & alembic
+* Postgres - SQLAlchemy, pg8000 & alembic
 * Apache Solr
 
 # setup
