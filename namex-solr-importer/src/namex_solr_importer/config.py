@@ -65,6 +65,9 @@ class Config:
     SOLR_RETRY_BACKOFF_FACTOR = int(os.getenv("SOLR_RETRY_BACKOFF_FACTOR", "5"))
 
     SOLR_API_URL = os.getenv("SOLR_API_URL", "http://")
+    # send a google ID token so the api can require Cloud Run IAM auth
+    SOLR_API_ID_TOKEN_ENABLED = os.getenv("SOLR_API_ID_TOKEN_ENABLED", "False") == "True"
+    SOLR_API_INVOKER_SA = os.getenv("SOLR_API_INVOKER_SA")
 
     BATCH_SIZE = int(os.getenv("SOLR_BATCH_UPDATE_SIZE", "1000"))
     REINDEX_CORE = os.getenv("REINDEX_CORE", "False") == "True"

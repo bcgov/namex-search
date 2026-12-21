@@ -42,12 +42,13 @@ from flask import current_app
 
 from namex_solr_api.exceptions import SolrException
 from namex_solr_importer import auth
+from namex_solr_importer.utils.cloud_run_auth import with_id_token
 
 
 def _call_reindex_endpoint(endpoint: str, timeout: int = 1800) -> bool:
     """Helper to call a reindex endpoint via HTTP."""
     token = auth.get_bearer_token()
-    headers = {"Authorization": f"Bearer {token}"}
+    headers = with_id_token({"Authorization": f"Bearer {token}"})
     url = f"{current_app.config['SOLR_API_URL']}/internal/solr/reindex/{endpoint}"
 
     current_app.logger.debug(f"Calling reindex endpoint: '{endpoint}' ...")

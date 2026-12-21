@@ -42,6 +42,7 @@ from flask import current_app
 
 from namex_solr_api.exceptions import SolrException
 from namex_solr_importer import auth
+from namex_solr_importer.utils.cloud_run_auth import with_id_token
 
 
 def _get_wait_interval(err: Exception):
@@ -61,7 +62,7 @@ def import_conflicts(docs: list[dict], data_name: str, partial=False) -> int:
     """Import data via namex solr api."""
     current_app.logger.debug("Getting token for Import...")
     token = auth.get_bearer_token()
-    headers = {"Authorization": "Bearer " + token}
+    headers = with_id_token({"Authorization": "Bearer " + token})
     current_app.logger.debug("Token set.")
     count = 0
     offset = 0
@@ -89,7 +90,7 @@ def import_conflicts(docs: list[dict], data_name: str, partial=False) -> int:
                     # renew token for next try
                     current_app.logger.debug("Getting new token for Import...")
                     token = auth.get_bearer_token()
-                    headers = {"Authorization": "Bearer " + token}
+                    headers = with_id_token({"Authorization": "Bearer " + token})
                     current_app.logger.debug("New Token set.")
                 # try again
                 raise Exception(  # pylint: disable=broad-exception-raised
@@ -127,7 +128,7 @@ def import_conflicts(docs: list[dict], data_name: str, partial=False) -> int:
                 # renew token for next try
                 current_app.logger.debug("Getting new token for Import...")
                 token = auth.get_bearer_token()
-                headers = {"Authorization": "Bearer " + token}
+                headers = with_id_token({"Authorization": "Bearer " + token})
                 current_app.logger.debug("New Token set.")
                 # try again
                 retry_count += 1
@@ -149,7 +150,7 @@ def resync(since: datetime | None = None):
     """Resync to catch any records that had an update during the import."""
     current_app.logger.debug("Getting token for Resync...")
     token = auth.get_bearer_token()
-    headers = {"Authorization": "Bearer " + token}
+    headers = with_id_token({"Authorization": "Bearer " + token})
 
     payload = {"minutesOffset": current_app.config.get("RESYNC_OFFSET")}
     if since:
@@ -180,7 +181,7 @@ def update_synonyms(payload: dict):
     """Update synonyms via the solr api endpoint."""
     current_app.logger.debug("Getting token for Synonym Update...")
     token = auth.get_bearer_token()
-    headers = {"Authorization": "Bearer " + token}
+    headers = with_id_token({"Authorization": "Bearer " + token})
     current_app.logger.debug("Token set.")
     current_app.logger.debug("Updating Synonyms...")
     try:
