@@ -134,7 +134,7 @@ class Config:
     DESIGNATIONS = _designations_env.split() if _designations_env else DEFAULT_DESIGNATIONS
 
     # Cache stuff
-    CACHE_TYPE = os.getenv("CACHE_TYPE", "FileSystemCache")
+    CACHE_TYPE = os.getenv("CACHE_TYPE", "SimpleCache")
     CACHE_DIR = os.getenv("CACHE_DIR", "cache")
     try:
         CACHE_DEFAULT_TIMEOUT = int(os.getenv("CACHE_DEFAULT_TIMEOUT", "300"))
